@@ -42,6 +42,9 @@ exists.
 - **Evidence:** spec + fixtures + lint output.
 - **Integration impact:** gates IG-T002 (gateway skeleton) and IB-T002 (generator core).
 - **Stop condition:** fixtures cover stream, non-stream, and all ten error classes.
+- **Status:** done 2026-07-10 — spec + fixtures committed; lint/validation evidence in
+  `docs/implementation-notes.md` (stop condition met: stream, non-stream, all ten error
+  classes, and per-rejection-class negatives covered).
 
 ## SC-T003 — Benchmark data schemas
 
