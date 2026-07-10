@@ -176,6 +176,11 @@ exists.
 - **Evidence:** the release.
 - **Integration impact:** opens program Waves 2+ for all consumers.
 - **Stop condition:** milestone I1 green on v0.1.0.
+- **Status:** review-queued (tag pending user review) 2026-07-10 — release notes in
+  `RELEASES.md`, top-level `README.md` added; policy §5 checklist steps 1–4 done and green
+  (kit selftest 32/32 + 20/20, OpenAPI lint 0 errors, fixture completeness sweep), evidence
+  in `docs/implementation-notes.md`. Tag + artifact + I1 re-run happen after the Wave-1 exit
+  review; open review decisions: license, `$id` namespace.
 
 ## SC-T010 — v1.0.0 freeze
 

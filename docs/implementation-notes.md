@@ -227,4 +227,38 @@ PATCH-level fixes proceed under the policy; field/semantics changes pause for re
   SC-T002 was considered: the kit intentionally does not wrap the OpenAPI linter (lint runs in
   this repo's CI, not in consumer CI — consumers validate instances, not the spec itself).
 
+### 2026-07-10 — SC-T009 release v0.1.0 (preparation; tag pending user review)
+
+- Prepared the release **up to but excluding tagging** — the tag is created only after the
+  mandatory user review of the release notes (policy §5 step 5; program review point at the
+  Wave-1 exit review). **No tag exists yet.**
+- **Files:** `RELEASES.md` (v0.1.0 release notes: bundle contents, known-open items, pre-1.0
+  rule statement, migration policy, checklist results) and top-level `README.md` (bundle
+  overview, pinning rules, kit pointer) added; SC-T009 status updated in `docs/tasks.md`.
+- **Release-process checklist (policy §5), run 2026-07-10 from repo root:**
+  1. *Classify* — initial release; all prior entries in this log are classified
+     "pre-release contract authoring; ships in v0.1.0". Log complete.
+  2. *Re-verify volatile pins* — session is offline; the OTel semconv pin (v1.34.0,
+     "Development") and llama.cpp/vLLM metric-name mappings stay dated 2026-07 with their
+     re-verify-at-use-time flags. Recorded in the release notes' known-open items rather than
+     silently skipped; first live re-verification lands with IG-T005/T006.
+  3. *Validate* — all green: `python3 kit/contracts-validate.py selftest` → 5 schemas
+     meta-validated, positives 32/32, negatives 20/20 failed-as-required, GREEN, exit 0;
+     `python3 -m openapi_spec_validator openapi/inference-api.yaml` → OK, exit 0;
+     `npx -y @redocly/cli@latest lint openapi/inference-api.yaml` → valid, 0 errors, the same
+     4 accepted warnings recorded at SC-T002 (`info-license` ×1, `operation-4xx-response` ×3),
+     exit 0. Fixture completeness sweep: 10/10 error classes, 8/8 workloads, 3/3 capability
+     descriptors, 3 SSE transcripts, benchmark manifest/raw-events/result, and every
+     `invalid/` fixture paired with its `.reason.txt` (ADR-0004).
+  4. *Release notes* — written (`RELEASES.md`).
+  5. *User review* — **pending**; steps 6–8 (tag + artifact, I1 re-run, recording links)
+     deferred until after it.
+- **Decisions queued for the review:** (a) license (repo-wide + `info.license` in the OpenAPI
+  spec — clears the accepted `info-license` lint warning); (b) real `$id` namespace vs the
+  `https://serving-contracts.inference-systems.dev/schemas/…` placeholder (cheapest to change
+  now, before any consumer dereferences it); (c) sign-off on shipping v0.1.0 without
+  Contracts 5/6 + fleet schemas (SC-T006/T007 → later MINOR, additive).
+- **Classification:** doc-only preparation (release notes, README, status updates); no
+  contract surface changed. Ships in v0.1.0.
+
 ## Deviations
