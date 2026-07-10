@@ -88,4 +88,96 @@ PATCH-level fixes proceed under the policy; field/semantics changes pause for re
 - **Classification:** pre-release contract authoring (no tag exists); ships in v0.1.0. No
   SemVer bump applicable yet.
 
+### 2026-07-10 — SC-T003 benchmark data schemas (Contract 3)
+
+- Authored `schemas/{workload,benchmark-run,raw-event,benchmark-result}.schema.json`
+  (JSON Schema **2020-12** per ADR-0002 — re-confirmed here at first-standalone-schema time as
+  the ADR requires) plus fixtures: the 8 named workloads under `examples/workloads/`
+  (non-normative; README states inferbench owns the canonical suite), a run manifest /
+  raw-events JSONL / result under `examples/benchmark/`, and negatives under `invalid/` per
+  ADR-0004 (incl. the required deliberately-incomplete manifest).
+- **Structural encodings of prose rules:** closed-loop arrival requires
+  `closed_loop_disclosed: const true`; prefix ratio > 0 requires a prefix length; cancellation
+  rate > 0 requires a cancellation point; slow-client fraction > 0 requires a read throttle;
+  `via-gateway`/`gateway-mock` manifests require the gateway block and `engine-direct` forbids
+  it; `pooled_percentiles.method` admits only `"pooled-raw-events"` (averaging per-run
+  percentiles is inexpressible); `shed_rate` and `stall_rate` are required siblings inside the
+  `goodput` block and `goodput.slo_ref` is required; the `validity` block is required.
+- **Recorded interpretations (reversible; pre-release so no deviation pause):**
+  (a) the manifest gained required `workload_ref{name,version,seed}` — not in the Contract 3
+  field list verbatim but required by the §7 comparability rule (keys on workload
+  version+seed); (b) `knee_estimate` and `cost` are required-but-nullable, with normative
+  descriptions forcing a `validity.threats_to_validity` note when null (mock runs have no cost
+  profile; single-rate sets have no knee); (c) raw-event latencies are defined as client-side
+  (the `client_*` mirror series of metrics.md), seconds + RFC3339 timestamps; (d) `$id` uses
+  the placeholder namespace `https://serving-contracts.inference-systems.dev/schemas/…` — an
+  identifier, not a location; revisit before the v0.1.0 tag if a real URL exists.
+- **Verification (commands run 2026-07-10):** `pip install jsonschema` (4.26.0, Python
+  3.11.15); throwaway script `validate.py` (session scratchpad; permanent kit is SC-T008) →
+  **RESULT: ALL CHECKS GREEN** on first run: 5 schemas meta-validate against draft 2020-12;
+  exactly the 8 named workloads present and valid; manifest + 5 JSONL events + result valid;
+  all 6 negative fixtures fail for the intended reason (failure messages inspected); in-memory
+  checks (closed-loop with/without disclosure flag, gateway-block conditionality both ways,
+  goodput sibling/slo_ref removal) behave as specified.
+- **Classification:** pre-release contract authoring (no tag exists); ships in v0.1.0.
+
+### 2026-07-10 — SC-T004 backend-capability schema (Contract 4)
+
+- Authored `schemas/backend-capability.schema.json` +
+  `examples/capabilities/{mock,llamacpp,vllm}.json` + one negative
+  (`invalid/missing-release-observability.json`).
+- Metric names are **mapped, never hardcoded**: `metrics.name_mapping` requires an `as_of`
+  date + `verified_against_version` + canonical-key→engine-name entries (null = no engine
+  equivalent). The canonical keys (`queue_waiting_requests`, `running_requests`,
+  `kv_cache_usage_ratio`, `prefix_cache_hit_rate`, `generation_tokens_total`,
+  `prompt_tokens_total`) are stable contract surface; engine-native names are per-descriptor
+  data.
+- **Boundary rule** stated normatively in the schema description: the descriptor declares what
+  the engine exposes; it MUST NOT carry gateway scheduling directives (`concurrency_hints` is
+  explicitly hints-only; batching/KV/prefix internals appear only as observability facts).
+- **Volatile-fact flags preserved (risk R3):** llamacpp/vllm descriptors carry
+  `provenance.method: "source-reported"` and "as of 2026-07 — re-verify at use time" flags on
+  metric names, cancellation behavior, and usage-in-stream; engine versions/commits/model IDs
+  are illustrative. vLLM names (`vllm:num_requests_waiting`, `vllm:gpu_cache_usage_perc`, …)
+  and llama.cpp names (`llamacpp:requests_processing`, …) were written from training-time
+  knowledge, not probed in this offline session — they MUST be re-verified at adapter-probe
+  time (IG-T005/T012/T014); the schema's dated-mapping design exists precisely so this is a
+  data update, not a schema change.
+- **Verification:** same `validate.py` run (green above): schema meta-validates; the 3
+  descriptors validate; the negative fails; `release_observability.observable=true` with empty
+  `signals` is rejected (structural check).
+- **Classification:** pre-release contract authoring; ships in v0.1.0.
+
+### 2026-07-10 — SC-T005 metrics vocabulary + cardinality policy (Contract 2)
+
+- Authored `metrics/metrics.md` — exhaustive 11-metric canonical table, declared histogram
+  bucket boundaries for all 4 histograms, label value semantics, normative measurement points
+  (gateway TTFT = first upstream body byte at the gateway; client-side TTFT/ITL/e2e as
+  separately named `client_*` series; ITL = inter-chunk gap between content-bearing chunks;
+  stall = max gap vs SLO threshold; queue wait = admission-enqueue → dispatch), gateway span
+  sequence `recv → queue.wait → upstream.connect → ttft → stream.relay → settle`, OTel GenAI
+  semconv pin + platform attributes, exemplar rule — and `metrics/cardinality-policy.md`
+  (allowed-label table with value-set sources, 10k active-series budget, forbidden-label list
+  doubling as the PII guard, enforcement/drift hooks).
+- **Prose-encoded structural rules:** `stage` has exactly one legal value `pre_first_token` —
+  no label value exists for a post-first-token retry (mirrors Contract 1 never-retry rule);
+  client and gateway latency series are separately named and MUST NOT be merged.
+- **OTel GenAI semconv pin:** pinned to **OpenTelemetry Semantic Conventions v1.34.0**, `gen_ai.*`
+  namespace, status **"Development" as of 2026-07 — re-verify at use time** (first emit
+  wiring, IG-T006) and re-date. The pin version was chosen conservatively from
+  known-published releases; the latest semconv release could not be verified from this
+  offline session — flagged in the doc itself and here. Ambiguities found while applying the
+  conventions go to `docs/experiments.md` (OSS track).
+- **First-authored numbers:** histogram bucket boundaries did not pre-exist anywhere in the
+  plan; they are authored here (rationale in metrics.md §2) and become breaking-change surface
+  at v0.1.0 per the compatibility policy.
+- **Verification (field-by-field cross-check script, run 2026-07-10):** metrics.md table ==
+  Contract 2 table (04-shared-contracts.md) for all 11 metrics — names, types, and label sets
+  exact; grep sweep of `/home/user/ai-infra/portfolio-planning/` found exactly 11
+  `inference_*` roadmap metric names, all present in metrics.md (SC-T005 stop condition);
+  span-sequence string, semconv pin + Development flag, all 4 platform attributes,
+  measurement-point phrases, 4 bucket declarations, and forbidden-label mentions verified →
+  **ALL CROSS-CHECKS GREEN** on first run.
+- **Classification:** pre-release contract authoring; ships in v0.1.0.
+
 ## Deviations
