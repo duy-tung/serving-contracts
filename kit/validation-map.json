@@ -28,6 +28,7 @@
     { "glob": "benchmark/raw-events*.jsonl", "schema": "raw-event" },
     { "glob": "benchmark/result*.json", "schema": "benchmark-result" },
     { "glob": "benchmark/invalid/incomplete-manifest.json", "schema": "benchmark-run" },
+    { "glob": "benchmark/invalid/raw-event-*.jsonl", "schema": "raw-event" },
     { "glob": "benchmark/invalid/result-*.json", "schema": "benchmark-result" },
     { "glob": "capabilities/*.json", "schema": "backend-capability" },
     { "glob": "capabilities/invalid/*.json", "schema": "backend-capability" },

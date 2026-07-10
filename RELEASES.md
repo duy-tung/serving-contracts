@@ -7,25 +7,29 @@ statement. Consumers pin releases by annotated git tag (`vMAJOR.MINOR.PATCH`, AD
 
 ---
 
-## v0.2.0 — deployment, fault-scenario, and fleet contracts (SC-T006/SC-T007)
+## v0.2.0 — deployment, fault-scenario, and fleet contracts (SC-T006/SC-T007) + raw-event coordinated-omission fix
 
 - **Status:** prepared, tag pending review — release notes written and validation green
   2026-07-10; the annotated tag is cut only after user review (policy §5 step 5; contract
   releases are a program review point). **No `v0.2.0` tag exists yet.**
-- **Class: MINOR — strictly additive.** Seven new schemas and four new fixture areas; **no
-  existing v0.1.0 file's contract surface changed**. Every artifact valid against v0.1.0
-  remains valid against v0.2.0, and no measurement meaning changed (policy §2/§3). No
-  migration note required (nothing breaking; pre-1.0 rule not exercised).
+- **Class: MINOR — additive + ONE breaking change to `raw-event`, with explicit migration
+  note (pre-1.0 rule, policy §8).** Seven new schemas and four new fixture areas are strictly
+  additive. One pre-existing schema changed breakingly: `schemas/raw-event.schema.json` gains
+  the REQUIRED field `scheduled_send_ts` (coordinated-omission fix from the program's
+  CO-safety review of the inferbench generator — see migration note below). Everything else
+  valid against v0.1.0 remains valid against v0.2.0. The pre-1.0 rule is exercised honestly:
+  this is documented as breaking, never disguised as additive.
 
 ### Per-contract change list (all new surface)
 
 | Contract | Files added | Notes |
 |---|---|---|
+| 3 — Benchmark data (**breaking**) | `schemas/raw-event.schema.json` (amended), `examples/benchmark/raw-events.jsonl` (updated), `examples/benchmark/invalid/raw-event-missing-scheduled-send.jsonl` (new negative) | **Breaking:** new REQUIRED field `scheduled_send_ts` (schedule-plan send time) + normative measurement rule: client-side TTFT and end-to-end latency are measured from `scheduled_send_ts`, not `send_ts`, so dispatch/connect/write queueing under saturation is never excluded (coordinated-omission safety); `send_ts` stays as the actual wire-write time for diagnostics. Additive alongside it: OPTIONAL `send_slip_seconds` (>= 0) = `send_ts` − `scheduled_send_ts`, recorded for observability. |
 | 5 — Deployment | `schemas/deployment-contract.schema.json`, `examples/deployment/**` (infergate + vllm-backend descriptors; 2 negatives) | image pinned by digest; API+metrics ports; env/config mounts; startup/readiness/liveness with **warm-up-aware readiness** (required `warm_up` gate: readiness false during model load/warm-up); model mount (null only for model-less components); resources incl. GPU count (0 for the GPU-free gateway); graceful termination with required preStop drain hook and the **termination-grace > max-stream-duration rule** encoded as a required const-true attestation (JSON Schema cannot compare sibling numerics; numeric comparison is a documented SHOULD for richer validators); secret expectations (names/purposes only — values not expressible). |
 | 6 — Fault scenarios | `schemas/fault-scenario.schema.json`, `examples/faults/**` (12 scenarios fs-01…fs-12; 2 negatives) | each scenario: ID, injection, expected gateway semantics, expected client-visible behavior, **metrics that must move** (source-qualified: gateway/client = Contract 2 vocabulary, engine = capability name-mapping canonical keys, platform), optional must-NOT-move list, abort condition. All 12 catalog items encoded exactly once (`contract_item` 1–12). |
 | 7 — Capacity recommendation | `schemas/capacity-recommendation.schema.json`, `examples/capacity/**` (Scenario E fixture; 1 negative) | required input references (benchmark-result IDs, workload version, SLO, cost profile, hardware profiles); recommended topology (replica counts per hardware type + engine config in benchmark-run flag vocabulary); predicted goodput/latency/cost with **structurally required uncertainty** (interval + method); autoscaling signal + thresholds; required assumptions + sensitivity notes; optional `re_measurement` block closing the I6 loop. |
 | Fleet schemas | `schemas/{hardware-profile,model-profile,slo,cost-profile}.schema.json`, `examples/fleet/**` (5 profiles; 3 negatives incl. the provenance-missing one) | **provenance mandatory and structural**: every quantitative value is a `{value, provenance}` object (basis measured/source-reported/assumed + date; source required unless assumed) — bare numbers and fabricated defaults are not schema-valid. SLO schema expresses the program's source-verified gateway targets and enforces that **model-serving SLOs are measurement-derived only** (scope conditional). |
-| Kit | `kit/validation-map.json` comment only | the fixture rules pre-seeded at SC-T008 activated **unchanged**; comment updated (rules no longer described as inert; fleet filename-ordering note added). No kit code change — schema auto-discovery worked as designed. |
+| Kit | `kit/validation-map.json` (comment + one fixture rule) | the fixture rules pre-seeded at SC-T008 activated **unchanged** for the new areas; comment updated (rules no longer described as inert; fleet filename-ordering note added); one rule added for the new `benchmark/invalid/raw-event-*.jsonl` negative. No kit code change — schema auto-discovery worked as designed. |
 
 ### Scenario E (benchmark → recommendation → topology change → re-measurement)
 
@@ -38,16 +42,44 @@ deployment shape per `examples/deployment/vllm-backend.json` → `re_measurement
 replica count as the single declared comparability variable and goodput/TTFT/shed-rate success
 criteria.
 
+### Migration note — raw-event `scheduled_send_ts` (mandatory; pre-1.0 breaking MINOR)
+
+- **What changed and why.** `raw-event` gains a REQUIRED `scheduled_send_ts` (same timestamp
+  format as `send_ts`): the schedule-plan send time from the workload's arrival process. The
+  program's CO-safety review of the inferbench generator found that latency was measured from
+  the actual wire-write (`send_ts`) instead of the scheduled send, which hides connect/dispatch
+  queueing under saturation (classic coordinated omission — exactly when latency matters most,
+  the delayed sends made results look better). The normative rule now in the schema: client-side
+  TTFT and end-to-end latency are measured from `scheduled_send_ts`; `send_ts` remains recorded
+  for diagnostic comparison, and optional `send_slip_seconds` (= `send_ts` − `scheduled_send_ts`)
+  captures the slip for observability.
+- **Who is affected.** Only inferbench and its emitted artifacts. The sole existing raw-event
+  corpus is IB-T002's evidence artifacts, which will be regenerated; no published benchmark
+  results are invalidated (none exist outside fixtures). fleetlab consumes results, not raw
+  events, and is untouched; infergate/inferops do not touch this schema.
+- **What to do (mechanical).** In the generator: (1) record the schedule-plan send time per
+  request and emit it as `scheduled_send_ts`; (2) re-base client-side TTFT and end-to-end
+  measurements on it (`send_ts` stays as the wire-write timestamp); (3) optionally emit
+  `send_slip_seconds`; (4) regenerate any raw-event artifacts kept as evidence and re-run
+  `kit/contracts-validate.py check` — v0.1.0-shaped events now fail validation (by design;
+  see the new negative fixture).
+- **Measurement-meaning consequence (stated per policy §3).** TTFT/e2e values recorded under
+  v0.1.0 semantics are NOT comparable to values recorded under v0.2.0 semantics; any
+  cross-version comparison must re-measure, not re-label.
+
 ### Release-checklist results (policy §5, run 2026-07-10, steps 1–4; tag blocked on step 5)
 
-1. **Classify** — MINOR (additive; most severe change is "new schemas + new fixtures").
-   Classification logged in `docs/implementation-notes.md`.
+1. **Classify** — MINOR under the pre-1.0 rule: additive (new schemas + fixtures) plus one
+   breaking change to `raw-event` carried with the mandatory migration note above (policy §8:
+   v0.x MINOR may break WITH an explicit migration note; this is the first exercised breaking
+   change, within the ≤1-per-wave ceiling). Classification logged in
+   `docs/implementation-notes.md`.
 2. **Re-verify volatile pins** — session offline; new volatile facts (A10G/g5.xlarge specs,
    g5.xlarge on-demand price, Llama-3.1-8B sizes, vLLM image/version in examples) are dated
    2026-07-10 with "as of 2026-07 — re-verify at use time" flags in the fixtures themselves;
    the spot rate is explicitly `basis: assumed`. No v0.1.0 pin touched.
 3. **Validate** — `python3 kit/contracts-validate.py selftest` → **12 schemas meta-validated
-   (2020-12), positives 52/52 passed, negatives 28/28 failed-as-required, GREEN, exit 0**
+   (2020-12), positives 52/52 passed, negatives 29/29 failed-as-required, GREEN, exit 0**
    (v0.1.0 baseline re-confirmed this session: 5 schemas, 32/32, 20/20). Coverage sweep:
    12/12 fault scenarios (`contract_item` 1–12 each exactly once), 2 deployment descriptors,
    5 fleet profiles, 1 capacity recommendation; every new `invalid/` fixture fails on its
@@ -63,9 +95,11 @@ None.
 
 ### Pre-1.0 rule (normative while in v0.x)
 
-Unchanged from v0.1.0; restated per policy §5: during `v0.x`, a MINOR release MAY contain
-breaking changes only with an explicit migration note. **This release contains none** — it is
-additive only. PATCH must never break, at any version.
+Restated per policy §5: during `v0.x`, a MINOR release MAY contain breaking changes only with
+an explicit migration note. **This release contains exactly one** (raw-event
+`scheduled_send_ts`, migration note above) — documented honestly, not disguised as additive.
+Ceiling check: first breaking change of the wave (limit: no more than one per program wave
+after v0.2 — risk R8 trigger). PATCH must never break, at any version.
 
 ---
 

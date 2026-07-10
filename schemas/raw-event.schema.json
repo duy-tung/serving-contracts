@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/duy-tung/serving-contracts/schemas/raw-event.schema.json",
   "title": "Benchmark raw event (Contract 3)",
-  "description": "One record per request, emitted by inferbench as JSONL (one JSON object per line). Normative. Raw events are the pooling unit for benchmark-result percentiles: results MUST be computed from these records, never from per-run summaries. All latencies are client-side measurements in seconds (the client-side mirror series of metrics/metrics.md; the gateway-side series are separate by definition). Nullable required fields assert 'not applicable', never 'not recorded'.",
+  "description": "One record per request, emitted by inferbench as JSONL (one JSON object per line). Normative. Raw events are the pooling unit for benchmark-result percentiles: results MUST be computed from these records, never from per-run summaries. All latencies are client-side measurements in seconds (the client-side mirror series of metrics/metrics.md; the gateway-side series are separate by definition). Latency measurement basis (v0.2.0, coordinated-omission safety): client-side TTFT and end-to-end latency are measured from scheduled_send_ts, never from send_ts. Nullable required fields assert 'not applicable', never 'not recorded'.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,6 +10,7 @@
     "repetition",
     "request_id",
     "workload_item",
+    "scheduled_send_ts",
     "send_ts",
     "end_ts",
     "status",
@@ -42,10 +43,20 @@
       "type": ["integer", "string"],
       "description": "Deterministic index or id of the workload item that generated this request (reproducible from workload version + seed)."
     },
+    "scheduled_send_ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Schedule-plan send time for this request: when the workload's arrival process dictated it be sent, independent of whether the client could actually send it then. NORMATIVE measurement rule (coordinated-omission safety): client-side TTFT and end-to-end latency are measured from scheduled_send_ts, NOT send_ts, so that dispatch/connect/write delay (client-side queueing under saturation) is never excluded from the latency a request experienced; send_ts remains the actual wire-write time for diagnostic comparison."
+    },
     "send_ts": {
       "type": "string",
       "format": "date-time",
-      "description": "Client timestamp when the request body write completed."
+      "description": "Client timestamp when the request body write completed (actual wire-write time). Diagnostic: NOT the latency measurement basis — that is scheduled_send_ts. send_ts - scheduled_send_ts is the send slip (see send_slip_seconds)."
+    },
+    "send_slip_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "OPTIONAL observability field: send_ts - scheduled_send_ts, the delay between the scheduled and actual send. Sustained growth is the signature of client-side saturation (the generator can no longer keep up with its own schedule) and belongs in the result's validity block when material."
     },
     "end_ts": {
       "type": "string",
@@ -75,7 +86,7 @@
     "ttft_seconds": {
       "type": ["number", "null"],
       "minimum": 0,
-      "description": "Client-side TTFT: send_ts to first response body byte at the client. Null when no body byte ever arrived (shed, pre-first-token error)."
+      "description": "Client-side TTFT: scheduled_send_ts to first response body byte at the client (NOT send_ts — dispatch/connect/write queueing counts against latency; coordinated-omission safety). Null when no body byte ever arrived (shed, pre-first-token error)."
     },
     "itl": {
       "description": "Inter-token/inter-chunk latency record: either the full gap series or a summary, always with the maximum stall. Null for requests with fewer than two content chunks. Pooled ITL percentiles in benchmark-result require the series form; summary-only events cannot be pooled and that limitation MUST appear in the result's validity block.",

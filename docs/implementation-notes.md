@@ -363,4 +363,32 @@ PATCH-level fixes proceed under the policy; field/semantics changes pause for re
   table extended (and the stale pre-v0.1.0 license line corrected to Apache-2.0 — doc-only).
 - **Classification:** the release itself is MINOR; README/notes edits are doc-only.
 
+### 2026-07-10 — raw-event coordinated-omission fix (breaking; rides the untagged v0.2.0)
+
+- **Trigger:** the program's CO-safety review of the inferbench generator found latency was
+  measured from actual wire-write (`send_ts`) instead of the scheduled send time, hiding
+  connect/dispatch queueing under saturation (coordinated omission).
+- **Change:** `schemas/raw-event.schema.json` — new REQUIRED `scheduled_send_ts` (date-time;
+  schedule-plan send time) with the normative rule in its description: client-side TTFT and
+  end-to-end latency are measured from `scheduled_send_ts`, not `send_ts`; `send_ts` kept as
+  the actual wire-write time for diagnostics (description updated, as was `ttft_seconds`'s and
+  the schema preamble); new OPTIONAL `send_slip_seconds` (number ≥ 0) = send_ts −
+  scheduled_send_ts for observability.
+- **Fixtures:** `examples/benchmark/raw-events.jsonl` updated (all 5 records carry
+  `scheduled_send_ts`; 4 carry `send_slip_seconds`, one omits it to exercise optionality; the
+  shed record carries the largest slip, 0.06 s, as the saturation illustration). New negative
+  `examples/benchmark/invalid/raw-event-missing-scheduled-send.jsonl` (+ reason note): a
+  v0.1.0-shaped event, failing on the new required field. One fixture rule added to
+  `kit/validation-map.json` (`benchmark/invalid/raw-event-*.jsonl` → raw-event) — the
+  pre-existing `benchmark/invalid/` rules were name-specific, so the new negative needed one.
+- **Classification: BREAKING, carried in v0.2.0 as a pre-1.0 breaking MINOR** (policy §8) —
+  legitimate only because v0.2.0 is still untagged; had v0.2.0 been tagged, this would have
+  forced v0.3.0 (or a MAJOR post-1.0). Mandatory migration note written in the RELEASES.md
+  v0.2.0 entry (affected: only inferbench IB-T002 evidence artifacts, to be regenerated;
+  measurement-meaning consequence stated: v0.1.0-basis TTFT/e2e values are not comparable to
+  v0.2.0-basis values). First exercised breaking change of the wave (R8 ceiling: ≤1).
+- **Verification:** `python3 kit/contracts-validate.py selftest` → 12 schemas meta-validated,
+  positives 52/52 passed, **negatives 29/29 failed-as-required** (was 28), GREEN, exit 0;
+  `--verbose` confirms the new negative fails on `'scheduled_send_ts' is a required property`.
+
 ## Deviations
