@@ -261,4 +261,106 @@ PATCH-level fixes proceed under the policy; field/semantics changes pause for re
 - **Classification:** doc-only preparation (release notes, README, status updates); no
   contract surface changed. Ships in v0.1.0.
 
+### 2026-07-10 — SC-T006 deployment + fault-scenario contracts (Contracts 5 and 6)
+
+- **Files:** `schemas/deployment-contract.schema.json`, `schemas/fault-scenario.schema.json`,
+  `examples/deployment/` (infergate.json, vllm-backend.json + `invalid/` grace-not-exceeding-
+  max-stream, image-without-digest), `examples/faults/` (fs-01 … fs-12, one file per Contract 6
+  catalog item + `invalid/` scenario-missing-abort-condition, metric-expectation-without-source).
+- **Deployment contract choices:**
+  - Image pinned by **digest** (required, `sha256:` pattern); tag informative only. A tag-only
+    descriptor is the second negative.
+  - **Warm-up-aware readiness encoded structurally:** the readiness probe requires a `warm_up`
+    object with `ready_only_after_warm_up: const true` + a concrete `warm_signal` string —
+    a descriptor that does not gate readiness on warm-up is not schema-valid (fs-11).
+  - **Termination-grace > max-stream-duration:** JSON Schema 2020-12 cannot compare two sibling
+    numeric fields, so the rule is encoded as a required const-true attestation field
+    (`grace_period_exceeds_max_stream_duration`) whose description states the arithmetic MUST
+    hold and that richer validators SHOULD check it; the negative fixture reports `false`
+    honestly and fails the const. Recorded as the structural-encoding pattern for cross-field
+    numeric constraints (same spirit as the benchmark-result pooled-percentile const).
+  - `model_mount` is `null | object` — null permitted only for model-less components (gateway);
+    `resources.gpu.count` has minimum 0 (the gateway is GPU-free by construction).
+  - Secrets are **expectations only** (name/purpose/delivery/required); `additionalProperties:
+    false` leaves no field where a value could go (security policy).
+- **Fault-scenario choices:** every scenario carries `contract_item` (1–12, audited exactly-once
+  across fixtures), source-qualified metric expectations (`gateway`/`client` = Contract 2
+  vocabulary; `engine` = canonical keys via the capability `name_mapping`, never engine-native
+  names — the second negative hardcodes `vllm:num_requests_waiting` to show why; `platform` =
+  orchestration metrics), an optional `metrics_that_must_not_move` list (used for the
+  no-post-first-token-retry and zero-5xx assertions in fs-01/02/05/08/09/11/12), and a required
+  `abort_condition` (missing one is the first negative). Scenario semantics transcribe the
+  Contract 6 catalog exactly (arrow semantics → expected_gateway_semantics statements).
+- **Classification:** MINOR (new schemas + fixtures, additive); ships in v0.2.0.
+
+### 2026-07-10 — SC-T007 fleet schemas (Contract 7 + inputs)
+
+- **Files:** `schemas/{hardware-profile,model-profile,slo,cost-profile,capacity-recommendation}
+  .schema.json`; `examples/fleet/` (hardware-a10g-g5-xlarge, model-llama31-8b,
+  slo-gateway-targets, slo-chat-interactive, cost-g5-xlarge-ondemand + `invalid/`
+  hardware-missing-provenance, slo-declared-in-advance, cost-reported-without-source);
+  `examples/capacity/` (recommendation-chat-short-scaleout + `invalid/`
+  recommendation-missing-uncertainty).
+- **Provenance made structural, not advisory:** every quantitative fact in a profile is a
+  `{value, provenance}` object; provenance requires `basis` (measured / source-reported /
+  assumed) + `as_of` date, and `source` is conditionally required for measured/source-reported
+  (a value that claims to come from somewhere must say where). Bare numbers are not schema-valid
+  — the provenance-missing negative demonstrates it. `basis: assumed` is legal but must be
+  explicit (the spot-price rate in the cost example is the worked assumed-value case). Identity
+  fields (ids, model strings, checkpoint revisions) are identities, not measurements, and carry
+  no provenance — the line is documented in each schema description.
+- **SLO schema:** expresses all five program gateway targets (overhead p95/p99, cancellation
+  propagation p95 gateway+mock, usage settle variance, key revocation, config publish) in
+  `slo-gateway-targets.json` as source-reported objectives, and enforces the "model-level SLOs
+  declared only from measurement" rule structurally: `scope: model-serving` conditionally forces
+  every objective's `provenance.basis` to `measured` (the declared-in-advance negative fails on
+  it). `slo-chat-interactive@0.1.0` and `cost-g5-xlarge-ondemand@0.1.0` deliberately carry the
+  exact ids/versions the v0.1.0 benchmark-result example references — the dangling refs in that
+  fixture now resolve within the bundle.
+- **Capacity recommendation (Contract 7):** inputs are required references (benchmark-result
+  IDs, workload name+version, SLO, cost profile, hardware profiles); predictions require
+  goodput + latency + cost, and every predicted quantity structurally requires an
+  `uncertainty` object with `lower`/`upper`/`method` (the capacity negative omits it);
+  autoscaling signal is source-qualified like fault-scenario metrics; `assumptions` and
+  `sensitivity_notes` are required non-empty; optional `re_measurement` block (workload ref,
+  single declared comparability variable, success criteria) added beyond the Contract 7 field
+  list to make the I6 loop closure machine-checkable — additive, justified by Contract 7's
+  "closes the I6 feedback loop in a machine-checkable form" sentence.
+- **Scenario E expressibility (stop condition):** end-to-end chain in shipped fixtures:
+  `examples/benchmark/result.json` (res-2026-07-10-chatshort-vllm-a10g-001) →
+  `examples/capacity/recommendation-chat-short-scaleout.json` (references that result id,
+  chat-short@0.1.0, slo-chat-interactive@0.1.0, cost-g5-xlarge-ondemand@0.1.0,
+  hardware-a10g-g5-xlarge@0.1.0; recommends 1→3 replicas at the measured engine flags; cost
+  arithmetic consistent with the result's 0.000037 USD/success at 1.006 USD/h) → deployment
+  shape `examples/deployment/vllm-backend.json` (same model revision pin) → `re_measurement`
+  plan with replica count as the single declared variable.
+- **Classification:** MINOR (new schemas + fixtures, additive); ships in v0.2.0.
+
+### 2026-07-10 — v0.2.0 release preparation (tag pending user review)
+
+- **Kit impact: zero code changes.** The fixture rules pre-seeded in `kit/validation-map.json`
+  at SC-T008 (deployment/, faults/, capacity/, fleet/) activated unchanged when the fixtures
+  landed; schema auto-discovery picked up all seven new schemas. Only the map's `$comment` was
+  updated (rules no longer described as inert; fleet filename-ordering note added: the four
+  fleet rules match hardware-/model-/slo-/cost- prefixes in order, so fleet fixture filenames
+  must not contain an earlier prefix as a substring — checked for all shipped names).
+- **Verification (commands run 2026-07-10, from repo root):**
+  - Baseline before the change: `python3 kit/contracts-validate.py selftest` → 5 schemas,
+    positives 32/32, negatives 20/20, GREEN, exit 0.
+  - After: `python3 kit/contracts-validate.py selftest` → **12 schemas meta-validated,
+    positives 52/52 passed, negatives 28/28 failed-as-required, GREEN, exit 0** (+7 schemas,
+    +20 positives, +8 negatives).
+  - `selftest --verbose` inspection: all 8 new negatives fail on their **intended** rule
+    (uncertainty required; grace attestation const; digest required; metric source required;
+    abort_condition required; provenance-source conditional; bare-number-vs-provenanced-object;
+    model-serving measured-basis const) — none fail incidentally.
+  - Coverage audit: 12/12 fault files, `contract_item` = {1…12} exactly once, scenario_ids
+    unique (scripted check).
+- **RELEASES.md:** v0.2.0 entry written (class MINOR, additive; per-contract change list;
+  Scenario E evidence; checklist steps 1–4 recorded, step 2 noted offline — new volatile facts
+  are dated + flagged in the fixtures themselves). **Status: prepared, tag pending review** —
+  per policy §5 step 5 the tag is a user-review point; steps 6–8 deferred. `README.md` bundle
+  table extended (and the stale pre-v0.1.0 license line corrected to Apache-2.0 — doc-only).
+- **Classification:** the release itself is MINOR; README/notes edits are doc-only.
+
 ## Deviations

@@ -7,6 +7,68 @@ statement. Consumers pin releases by annotated git tag (`vMAJOR.MINOR.PATCH`, AD
 
 ---
 
+## v0.2.0 — deployment, fault-scenario, and fleet contracts (SC-T006/SC-T007)
+
+- **Status:** prepared, tag pending review — release notes written and validation green
+  2026-07-10; the annotated tag is cut only after user review (policy §5 step 5; contract
+  releases are a program review point). **No `v0.2.0` tag exists yet.**
+- **Class: MINOR — strictly additive.** Seven new schemas and four new fixture areas; **no
+  existing v0.1.0 file's contract surface changed**. Every artifact valid against v0.1.0
+  remains valid against v0.2.0, and no measurement meaning changed (policy §2/§3). No
+  migration note required (nothing breaking; pre-1.0 rule not exercised).
+
+### Per-contract change list (all new surface)
+
+| Contract | Files added | Notes |
+|---|---|---|
+| 5 — Deployment | `schemas/deployment-contract.schema.json`, `examples/deployment/**` (infergate + vllm-backend descriptors; 2 negatives) | image pinned by digest; API+metrics ports; env/config mounts; startup/readiness/liveness with **warm-up-aware readiness** (required `warm_up` gate: readiness false during model load/warm-up); model mount (null only for model-less components); resources incl. GPU count (0 for the GPU-free gateway); graceful termination with required preStop drain hook and the **termination-grace > max-stream-duration rule** encoded as a required const-true attestation (JSON Schema cannot compare sibling numerics; numeric comparison is a documented SHOULD for richer validators); secret expectations (names/purposes only — values not expressible). |
+| 6 — Fault scenarios | `schemas/fault-scenario.schema.json`, `examples/faults/**` (12 scenarios fs-01…fs-12; 2 negatives) | each scenario: ID, injection, expected gateway semantics, expected client-visible behavior, **metrics that must move** (source-qualified: gateway/client = Contract 2 vocabulary, engine = capability name-mapping canonical keys, platform), optional must-NOT-move list, abort condition. All 12 catalog items encoded exactly once (`contract_item` 1–12). |
+| 7 — Capacity recommendation | `schemas/capacity-recommendation.schema.json`, `examples/capacity/**` (Scenario E fixture; 1 negative) | required input references (benchmark-result IDs, workload version, SLO, cost profile, hardware profiles); recommended topology (replica counts per hardware type + engine config in benchmark-run flag vocabulary); predicted goodput/latency/cost with **structurally required uncertainty** (interval + method); autoscaling signal + thresholds; required assumptions + sensitivity notes; optional `re_measurement` block closing the I6 loop. |
+| Fleet schemas | `schemas/{hardware-profile,model-profile,slo,cost-profile}.schema.json`, `examples/fleet/**` (5 profiles; 3 negatives incl. the provenance-missing one) | **provenance mandatory and structural**: every quantitative value is a `{value, provenance}` object (basis measured/source-reported/assumed + date; source required unless assumed) — bare numbers and fabricated defaults are not schema-valid. SLO schema expresses the program's source-verified gateway targets and enforces that **model-serving SLOs are measurement-derived only** (scope conditional). |
+| Kit | `kit/validation-map.json` comment only | the fixture rules pre-seeded at SC-T008 activated **unchanged**; comment updated (rules no longer described as inert; fleet filename-ordering note added). No kit code change — schema auto-discovery worked as designed. |
+
+### Scenario E (benchmark → recommendation → topology change → re-measurement)
+
+Expressible end-to-end in shipped fixtures: `examples/benchmark/result.json`
+(`res-2026-07-10-chatshort-vllm-a10g-001`, referencing `slo-chat-interactive@0.1.0` and
+`cost-g5-xlarge-ondemand@0.1.0`) → `examples/capacity/recommendation-chat-short-scaleout.json`
+(references that result ID, workload `chat-short@0.1.0`, those SLO/cost profiles, and
+`hardware-a10g-g5-xlarge@0.1.0`; recommends 1→3 replicas with the measured engine config) →
+deployment shape per `examples/deployment/vllm-backend.json` → `re_measurement` plan with the
+replica count as the single declared comparability variable and goodput/TTFT/shed-rate success
+criteria.
+
+### Release-checklist results (policy §5, run 2026-07-10, steps 1–4; tag blocked on step 5)
+
+1. **Classify** — MINOR (additive; most severe change is "new schemas + new fixtures").
+   Classification logged in `docs/implementation-notes.md`.
+2. **Re-verify volatile pins** — session offline; new volatile facts (A10G/g5.xlarge specs,
+   g5.xlarge on-demand price, Llama-3.1-8B sizes, vLLM image/version in examples) are dated
+   2026-07-10 with "as of 2026-07 — re-verify at use time" flags in the fixtures themselves;
+   the spot rate is explicitly `basis: assumed`. No v0.1.0 pin touched.
+3. **Validate** — `python3 kit/contracts-validate.py selftest` → **12 schemas meta-validated
+   (2020-12), positives 52/52 passed, negatives 28/28 failed-as-required, GREEN, exit 0**
+   (v0.1.0 baseline re-confirmed this session: 5 schemas, 32/32, 20/20). Coverage sweep:
+   12/12 fault scenarios (`contract_item` 1–12 each exactly once), 2 deployment descriptors,
+   5 fleet profiles, 1 capacity recommendation; every new `invalid/` fixture fails on its
+   intended rule and carries its `.reason.txt` (ADR-0004). OpenAPI untouched (no re-lint
+   needed; spec byte-identical to v0.1.0).
+4. **Release notes** — this entry.
+5. **User review** — **pending**; steps 6–8 (tag + artifact, I1 re-run, recording) deferred
+   until after it.
+
+### Deprecations introduced
+
+None.
+
+### Pre-1.0 rule (normative while in v0.x)
+
+Unchanged from v0.1.0; restated per policy §5: during `v0.x`, a MINOR release MAY contain
+breaking changes only with an explicit migration note. **This release contains none** — it is
+additive only. PATCH must never break, at any version.
+
+---
+
 ## v0.1.0 — initial contract bundle
 
 - **Status:** released 2026-07-10 — user review passed (Wave-1 exit review), annotated tag

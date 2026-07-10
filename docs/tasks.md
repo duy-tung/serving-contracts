@@ -120,6 +120,12 @@ exists.
 - **Integration impact:** IO-T002 (cluster baseline), IO-T006/T007 (fault campaigns), IG-T016
   (release descriptor).
 - **Stop condition:** 12 scenarios encoded.
+- **Status:** done 2026-07-10 — `schemas/{deployment-contract,fault-scenario}.schema.json` +
+  `examples/deployment/**` (2 descriptors, 2 negatives) and `examples/faults/**` (fs-01…fs-12,
+  all 12 catalog items encoded exactly once, 2 negatives). Termination-grace > max-stream rule
+  encoded as a required const-true attestation (JSON Schema cannot compare sibling numerics) +
+  documented arithmetic SHOULD; warm-up-aware readiness is a required `warm_up` gate. Selftest
+  green (see `docs/implementation-notes.md`); ships in v0.2.0 (prepared, tag pending review).
 
 ## SC-T007 — Fleet schemas
 
@@ -139,6 +145,15 @@ exists.
 - **Integration impact:** FL-T002 (ingestion), IL-T006 (Scenario E / milestone I6).
 - **Stop condition:** Scenario E (benchmark results → recommendation → deployment change →
   re-measurement) is expressible end-to-end in fixtures.
+- **Status:** done 2026-07-10 — five fleet schemas with structural provenance (every
+  quantitative value is a `{value, provenance}` object; basis measured/source-reported/assumed
+  + date; source required unless assumed); `examples/fleet/**` (5 profiles incl. the gateway-
+  targets SLO and the measured chat-interactive SLO; 3 negatives incl. the provenance-missing
+  one) + `examples/capacity/**` (Scenario E recommendation + missing-uncertainty negative).
+  Stop condition met: Scenario E chain is expressible end-to-end in shipped fixtures
+  (benchmark result → recommendation → 1→3-replica topology change → re-measurement plan);
+  evidence in `RELEASES.md` v0.2.0 entry and `docs/implementation-notes.md`. Ships in v0.2.0
+  (prepared, tag pending review).
 
 ## SC-T008 — Consumer compatibility test kit
 
