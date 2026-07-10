@@ -37,8 +37,9 @@ not a shared contract (single consumer; program assumption A4).
 
 `examples/` is the golden fixture set. The general pattern for every consumer is:
 **fetch pinned bundle → validate own emitted artifacts against the schemas → validate own
-accepted inputs against the fixtures** (SC-T008 ships the kit and wiring docs; indicative
-command: `make contracts-verify`).
+accepted inputs against the fixtures** (the SC-T008 kit ships inside the bundle at `kit/`;
+per-consumer wiring instructions in `kit/README.md`; indicative wrapper command:
+`make contracts-verify` invoking `python3 kit/contracts-validate.py`).
 
 | Consumer | Validates against fixtures |
 |---|---|

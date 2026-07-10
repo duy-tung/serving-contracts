@@ -157,6 +157,11 @@ exists.
 - **Integration impact:** this is the I1 mechanism.
 - **Stop condition:** four consumer repos can wire it (documented usage, no source checkout of
   this repo needed).
+- **Status:** done 2026-07-10 — kit at `kit/` (`contracts-validate.py` + `validation-map.json`
+  config + `requirements.txt` + `README.md` with per-consumer wiring for all four consumers);
+  self-test green (32 positives pass, 20 negatives fail as required, 5 schemas meta-validated),
+  demonstrated-failure and consumer-flow (inferbench `check`) evidence in
+  `docs/implementation-notes.md`.
 
 ## SC-T009 — Release v0.1.0
 

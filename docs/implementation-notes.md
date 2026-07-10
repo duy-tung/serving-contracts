@@ -180,4 +180,51 @@ PATCH-level fixes proceed under the policy; field/semantics changes pause for re
   **ALL CROSS-CHECKS GREEN** on first run.
 - **Classification:** pre-release contract authoring; ships in v0.1.0.
 
+### 2026-07-10 — SC-T008 consumer compatibility test kit
+
+- Shipped `kit/` **inside the bundle**: `contracts-validate.py` (single-file CLI; Python stdlib
+  + `jsonschema>=4.18` + `PyYAML>=6` only — standard validators per the architecture
+  constraints, no SDKs/frameworks/consumer helpers), `validation-map.json` (fixture-path→schema
+  mapping as configuration per ADR-0004, plus `api.*`→OpenAPI-component mapping),
+  `requirements.txt`, `README.md` (usage + per-consumer wiring for infergate, inferbench,
+  fleetlab, inferops — the SC-T008 stop condition).
+- **Commands:** `list-schemas`; `validate --schema NAME FILE...`; `selftest` (positives MUST
+  pass, `invalid/` MUST fail, schemas meta-validated, `.reason.txt` presence enforced per
+  ADR-0004); `check DIR` (consumer-emitted artifacts; schema auto-detected from the
+  `<name>.<schema>.json|jsonl` naming convention or forced via `--schema`). Exit codes 0/1/2
+  (green / validation failure / usage-config error); `--json` emits a machine summary
+  (`summary_format: 1` — bumping it is contract surface).
+- **Schema-set growth (fleetlab/inferops note):** file schemas are auto-discovered from
+  `schemas/*.schema.json`; rules for the upcoming ADR-0004 areas (`deployment/`, `faults/`,
+  `capacity/`, `fleet/`) are pre-seeded and inert until SC-T006/T007 fixtures land. Verified by
+  dropping a dummy `deployment-contract.schema.json` + fixtures into a bundle copy → selftest
+  went 6 schemas / 33 positives / 21 negatives GREEN with zero kit changes.
+- **Recorded choice (SSE scope):** the kit validates `.sse` transcripts **lightweight only** —
+  SSE framing + every embedded `data:` JSON payload against `api.stream-event`
+  (oneOf chunk|error), `[DONE]` as terminal sentinel. Ordering/monotonic-`id`/flush/
+  usage-in-final-chunk/cancellation semantics are gateway-conformance testing owned by
+  infergate's suite, out of kit scope (documented in `kit/README.md`). The deeper transcript
+  checks run during SC-T002 remain recorded above as authoring-time evidence.
+- **Verification (commands run 2026-07-10, from repo root):**
+  - `python3 kit/contracts-validate.py selftest` → `positives 32/32 passed`,
+    `negatives 20/20 failed-as-required`, `5 schemas meta-validated`, `selftest: GREEN`,
+    exit 0.
+  - Demonstrated failure (bundle copy with `seed` removed from `chat-short.json` and a valid
+    descriptor planted under `capabilities/invalid/`) → both caught
+    (`positive-failed` + `negative fixture PASSED validation`), `selftest: RED (2 problem(s))`,
+    exit 1 — the validator can fail in both directions.
+  - Consumer flow as inferbench: staged `examples/benchmark/*` + a workload under
+    convention names (`run-20260710-a.benchmark-run.json`, `.raw-event.jsonl`,
+    `.benchmark-result.json`, `chat-short.workload.json`) → `check` = 4/4 PASS exit 0; adding
+    the incomplete manifest as an emitted artifact → exit 1 with
+    `'hardware' is a required property` in the `--json` summary.
+  - Exit-code spot checks: unknown schema → exit 2; mixed valid+invalid `validate` → exit 1;
+    `.sse` via `validate --schema api.stream-event` → PASS.
+  - Performance hypothesis measured: selftest `real 0m0.285s` (recorded in `docs/testing.md`).
+- **Kit-carried contract surface** (changes follow the compatibility policy once released):
+  exit codes, artifact naming convention, `summary_format`, `validation-map.json` rule set.
+- **Classification:** pre-release; ships in v0.1.0. Redocly lint-config revisit flagged at
+  SC-T002 was considered: the kit intentionally does not wrap the OpenAPI linter (lint runs in
+  this repo's CI, not in consumer CI — consumers validate instances, not the spec itself).
+
 ## Deviations

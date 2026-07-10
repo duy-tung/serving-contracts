@@ -49,7 +49,10 @@ adjusting the negative set is a CI failure.
 The validator kit adds negligible time to consumer CI (target: seconds). To be measured once
 when the kit exists (SC-T008) and recorded here with the date and command output.
 
-- Status: **not yet measured** (kit does not exist as of SC-T001, 2026-07-10).
+- Status: **measured 2026-07-10** (SC-T008). `time python3 kit/contracts-validate.py selftest`
+  over the full bundle (5 schemas meta-validated, 32 positive + 20 negative fixtures) →
+  `real 0m0.285s` on the development container (Python 3.11.15, jsonschema 4.26.0). Hypothesis
+  confirmed: well under the seconds target; fetch + `pip install` will dominate consumer CI cost.
 
 ## Tooling constraints
 
