@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://serving-contracts.inference-systems.dev/schemas/workload.schema.json",
+  "$id": "https://github.com/duy-tung/serving-contracts/schemas/workload.schema.json",
   "title": "Workload definition (Contract 3)",
   "description": "A reproducible load-generation workload for inferbench. Normative. Every field that shapes traffic is explicit and required — there are no implicit defaults, because the benchmark comparability rule (compatibility-policy.md §7) keys on workload version + seed. The eight named workloads under examples/workloads/ are NON-NORMATIVE fixtures; the canonical versioned suite is owned by inferbench (IB-T003).",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://serving-contracts.inference-systems.dev/schemas/benchmark-result.schema.json",
+  "$id": "https://github.com/duy-tung/serving-contracts/schemas/benchmark-result.schema.json",
   "title": "Benchmark result (Contract 3)",
   "description": "Aggregates over one run set (one manifest x N repetitions). Normative. Structural rules this schema enforces: (1) percentiles come from POOLED raw events — pooled_percentiles.method admits only 'pooled-raw-events'; averaging per-run percentiles is not expressible; (2) shed_rate and stall_rate are REQUIRED siblings inside the goodput block — goodput is never reportable without them (a high goodput achieved by shedding or stalling must be visible in the same object); (3) the validity block is required. The benchmark comparability rule (compatibility-policy.md §7) MUST be printed in every rendered report of this data.",
   "type": "object",

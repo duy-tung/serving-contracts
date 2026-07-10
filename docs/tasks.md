@@ -176,11 +176,10 @@ exists.
 - **Evidence:** the release.
 - **Integration impact:** opens program Waves 2+ for all consumers.
 - **Stop condition:** milestone I1 green on v0.1.0.
-- **Status:** review-queued (tag pending user review) 2026-07-10 — release notes in
-  `RELEASES.md`, top-level `README.md` added; policy §5 checklist steps 1–4 done and green
-  (kit selftest 32/32 + 20/20, OpenAPI lint 0 errors, fixture completeness sweep), evidence
-  in `docs/implementation-notes.md`. Tag + artifact + I1 re-run happen after the Wave-1 exit
-  review; open review decisions: license, `$id` namespace.
+- **Status:** done 2026-07-10 — user review passed at the Wave-1 exit review (release
+  approved, Apache-2.0 license, `$id` → `https://github.com/duy-tung/serving-contracts/schemas/…`);
+  post-review validation green; tag `v0.1.0` cut. Evidence in `RELEASES.md` and
+  `docs/implementation-notes.md`. I1 re-runs per consumer as each wires the kit.
 
 ## SC-T010 — v1.0.0 freeze
 

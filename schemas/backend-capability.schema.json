@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://serving-contracts.inference-systems.dev/schemas/backend-capability.schema.json",
+  "$id": "https://github.com/duy-tung/serving-contracts/schemas/backend-capability.schema.json",
   "title": "Backend capability descriptor (Contract 4)",
   "description": "Declares what an inference engine EXPOSES: features, limits, and observation points. Normative. Boundary rule (hard program rule 4): this descriptor describes engine-owned facts; it MUST NOT carry scheduling directives for the gateway (continuous batching, per-token scheduling, KV/prefix-cache internals, and GPU placement are engine-owned — the gateway consumes these fields as feature gates and probe configuration only). Engine metric names and endpoint shapes are volatile: every descriptor carries a dated provenance block, and metric names are MAPPED per descriptor, never hardcoded by consumers (as of 2026-07 — re-verify at use time).",
   "type": "object",

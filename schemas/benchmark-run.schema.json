@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://serving-contracts.inference-systems.dev/schemas/benchmark-run.schema.json",
+  "$id": "https://github.com/duy-tung/serving-contracts/schemas/benchmark-run.schema.json",
   "title": "Benchmark run manifest (Contract 3)",
   "description": "The full configuration manifest of one benchmark run. Normative. Every field the benchmark comparability rule (compatibility-policy.md §7) keys on is required and explicit: results are comparable only when model revision, quantization, tokenizer, engine version+flags, hardware, driver/CUDA, workload version+seed, and warm-up policy all match, or the difference is the single declared experimental variable. A manifest missing any of these is not a valid run record.",
   "type": "object",

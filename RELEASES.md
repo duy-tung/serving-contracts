@@ -9,9 +9,8 @@ statement. Consumers pin releases by annotated git tag (`vMAJOR.MINOR.PATCH`, AD
 
 ## v0.1.0 — initial contract bundle
 
-- **Status:** release notes prepared 2026-07-10; **tag pending mandatory user review**
-  (compatibility policy §5 step 5 — contract releases are a program review point). Do not
-  consume until the annotated tag `v0.1.0` exists.
+- **Status:** released 2026-07-10 — user review passed (Wave-1 exit review), annotated tag
+  `v0.1.0` cut. Consumers pin this tag.
 - **Class:** initial release (no prior tag; SemVer classification of changes starts with the
   next release). All contract surface below is new.
 
@@ -36,14 +35,12 @@ except where the policy says otherwise) and this file.
   release. They arrive in a later **MINOR** (additive: new schemas + fixtures). The kit already
   auto-discovers new `schemas/*.schema.json` and has inert fixture rules pre-seeded for
   `deployment/`, `faults/`, `capacity/`, `fleet/`, so their arrival requires no kit change.
-- **Schema `$id` namespace is a placeholder** —
-  `https://serving-contracts.inference-systems.dev/schemas/…` is an identifier, not a
-  resolvable location. **User decision pending** on the real namespace; changing `$id` before
-  consumers dereference it is a PATCH-level identifier swap, so deciding at (or shortly after)
-  this review is the cheap moment.
-- **License decision pending** — the repo ships no license file and
-  `openapi/inference-api.yaml` carries no `info.license` (the one accepted Redocly
-  `info-license` warning). **User decision pending.**
+- **Schema `$id` namespace** — RESOLVED at the Wave-1 exit review (2026-07-10): user selected
+  `https://github.com/duy-tung/serving-contracts/schemas/…` (stable identifier tied to the
+  repo's home; not required to be resolvable). Applied to all five schemas before tagging.
+- **License** — RESOLVED at the Wave-1 exit review (2026-07-10): user selected **Apache-2.0**
+  for all six portfolio repositories. `LICENSE` added and `info.license` set in the OpenAPI
+  document before tagging; the Redocly `info-license` warning is cleared.
 - **Volatile pins carried, not re-verified online:** the OTel GenAI semconv pin (v1.34.0,
   "Development") and the llama.cpp/vLLM engine metric names in the capability examples were
   authored offline from training-time knowledge and are flagged "as of 2026-07 — re-verify at
@@ -94,5 +91,8 @@ None.
      benchmark manifest + raw events + result present; every `invalid/` fixture has its
      `.reason.txt` (ADR-0004).
 4. **Release notes** — this entry.
-5. **User review** — **pending; the tag MUST NOT be created before this review.**
-6. Tag + artifact, 7. I1 re-run, 8. record — deferred until after review.
+5. **User review** — passed 2026-07-10 (Wave-1 exit review): release approved; license
+   Apache-2.0; `$id` namespace `github.com/duy-tung` path. Post-review re-validation run
+   green (lint 0 errors 0 warnings-accepted-remaining except probe-4xx; selftest 32/32 + 20/20).
+6. **Tag** — `v0.1.0` created 2026-07-10. 7. I1 re-run: tracked per consumer as each wires
+   the kit (infergate green at IG-T002 pin re-check). 8. Recorded in inference-lab pins.

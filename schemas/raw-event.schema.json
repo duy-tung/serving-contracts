@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://serving-contracts.inference-systems.dev/schemas/raw-event.schema.json",
+  "$id": "https://github.com/duy-tung/serving-contracts/schemas/raw-event.schema.json",
   "title": "Benchmark raw event (Contract 3)",
   "description": "One record per request, emitted by inferbench as JSONL (one JSON object per line). Normative. Raw events are the pooling unit for benchmark-result percentiles: results MUST be computed from these records, never from per-run summaries. All latencies are client-side measurements in seconds (the client-side mirror series of metrics/metrics.md; the gateway-side series are separate by definition). Nullable required fields assert 'not applicable', never 'not recorded'.",
   "type": "object",
