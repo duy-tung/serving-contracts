@@ -9,9 +9,10 @@ statement. Consumers pin releases by annotated git tag (`vMAJOR.MINOR.PATCH`, AD
 
 ## v0.2.0 — deployment, fault-scenario, and fleet contracts (SC-T006/SC-T007) + raw-event coordinated-omission fix
 
-- **Status:** prepared, tag pending review — release notes written and validation green
-  2026-07-10; the annotated tag is cut only after user review (policy §5 step 5; contract
-  releases are a program review point). **No `v0.2.0` tag exists yet.**
+- **Status:** released 2026-07-11 — user review passed (I2/Wave-2 review batch), annotated
+  tag `v0.2.0` cut. Consumers pin this tag. (Remote note: the session git proxy drops tag
+  pushes — `release/v0.2.0` branch is the pinnable remote ref until direct hosting; the
+  annotated tag is authoritative in history.)
 - **Class: MINOR — additive + ONE breaking change to `raw-event`, with explicit migration
   note (pre-1.0 rule, policy §8).** Seven new schemas and four new fixture areas are strictly
   additive. One pre-existing schema changed breakingly: `schemas/raw-event.schema.json` gains
