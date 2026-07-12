@@ -99,12 +99,29 @@ comparable. Changing any of them is a breaking change (clause 2).
 gateway series: `client_ttft_seconds` (recorded per request in
 `raw-event.ttft_seconds` by inferbench; reported as the
 `client_ttft_seconds` pooled-percentile table in benchmark results).
-- **Start:** client completes writing the request body.
+- **Start (v1.0.0 wording fix; no measurement-meaning change — see note
+  below):** the workload's **scheduled send time**
+  (`raw-event.scheduled_send_ts`, the schedule-plan send time dictated by the
+  workload's arrival process), **not** the actual wire-write time
+  (`raw-event.send_ts`). This has been the normative measurement basis since
+  the v0.2.0 coordinated-omission fix (`raw-event.schema.json`'s
+  `ttft_seconds`/`scheduled_send_ts` field descriptions and schema preamble):
+  measuring from the wire-write time would exclude client-side
+  dispatch/connect/write queueing under saturation, which is exactly when
+  latency matters most. This paragraph previously still read "client
+  completes writing the request body" (the pre-v0.2.0 `send_ts` basis) —
+  stale prose, not a new rule; the v1.0.0 freeze audit (RELEASES.md)
+  corrects it to match the schema, which has been normative since v0.2.0.
+  `send_ts` remains recorded for diagnostic comparison
+  (`send_slip_seconds` = `send_ts` − `scheduled_send_ts`).
 - **End:** first response body byte arrives at the client.
 - `client_ttft_seconds − inference_ttft_seconds ≈` network + client stack
-  time; the two series MUST always be labeled distinctly in every report.
-  The same client/gateway split applies to `client_itl_seconds` and
-  `client_e2e_duration_seconds`.
+  time, plus any send slip; the two series MUST always be labeled distinctly
+  in every report. The same client/gateway split, and the same
+  scheduled-send-time start basis, applies to `client_e2e_duration_seconds`
+  (also measured from `scheduled_send_ts`, per `raw-event.schema.json`).
+  `client_itl_seconds` (inter-chunk gap timing) is unaffected by the
+  start-point choice.
 
 **ITL (`inference_itl_seconds`)** — the **inter-chunk gap**: elapsed time
 between arrivals of consecutive **content-bearing** stream chunks (chunks

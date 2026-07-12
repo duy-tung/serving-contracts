@@ -211,3 +211,25 @@ exists.
 - **Integration impact:** **prerequisite for milestone I6** (the capacity-feedback loop must run
   on frozen contracts).
 - **Stop condition:** I1 re-run green.
+- **Status:** done 2026-07-12 — breaking-change audit of 6 accumulated/proposed items (5 from
+  inferbench's consumer feedback + 1 discovered during the audit) completed: 2 folded into
+  v1.0.0 as zero-risk, description-only clarifications (`metrics/metrics.md` §4 client-side TTFT
+  wording synced to the already-normative v0.2.0 `scheduled_send_ts` basis; `workload.schema.json`
+  cancellation-trigger wording disambiguated to the existing `send_ts` basis), 4 deliberately
+  deferred to post-1.0 MINOR with recorded rationale (nullable `raw-event.send_ts`; nullable
+  `benchmark-result` latency tables with a required reason; bootstrap-CI fields on
+  `percentileTable`; a candidate move of `cancellation_point.elapsed_seconds` onto the
+  `scheduled_send_ts` basis). Contracts 1–3 shapes frozen (Contract 1 byte-identical since
+  v0.1.0; Contract 3's only shape-breaking change across the whole v0.x line is v0.2.0's
+  `scheduled_send_ts`, carried forward in the consolidated migration section — no new
+  shape-breaking change in this release). Contracts 4–7 + fleet schemas explicitly left
+  unfrozen, evolution policy documented (including an open fleetlab-reported gap in
+  `hardware-profile.schema.json`'s GPU-only structure, left for future stewardship).
+  I1 re-run green on the frozen bundle against real emitted/consumed artifacts from all four
+  consumers (infergate, inferbench, fleetlab, inferops — see `RELEASES.md` v1.0.0 entry for the
+  full per-consumer evidence); kit selftest unchanged at 12 schemas / 52 positives / 29 negatives
+  GREEN; OpenAPI lint/validate unchanged (0 errors). Tagged `v1.0.0` (annotated) on `main`;
+  `release/v1.0.0` branch pushed as the pinnable remote ref (KI-1, git proxy drops tag pushes).
+  Recorded **review-queued-retroactively** per the program's standing pre-authorization for this
+  freeze (`00-serving-contracts-plan.md` §SC-T010/§12 DoD) — not yet seen by the user in a live
+  review. Evidence in `RELEASES.md` and `docs/implementation-notes.md`.

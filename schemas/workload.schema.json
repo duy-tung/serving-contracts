@@ -155,7 +155,7 @@
           "properties": {
             "trigger": {
               "enum": ["elapsed-seconds", "output-tokens"],
-              "description": "Whether the cancellation point is sampled in wall-clock seconds since send, or in output tokens received."
+              "description": "Whether the cancellation point is sampled in wall-clock seconds since send, or in output tokens received. CLARIFIED at the v1.0.0 freeze (previously ambiguous): 'elapsed-seconds' means seconds since the request's actual wire-write time (send_ts) — the same basis as raw-event.schema.json's cancellation_point.elapsed_seconds ('seconds after send_ts'), NOT the workload's scheduled send time (scheduled_send_ts). Moving this trigger onto the scheduled_send_ts coordinated-omission-safety basis (for consistency with ttft_seconds/e2e latency) was considered and deferred to a post-1.0 MINOR — see RELEASES.md v1.0.0 freeze audit; it would redefine an existing field's meaning and needs its own migration note, not a freeze-time slip-in."
             },
             "distribution": {
               "$ref": "#/$defs/distribution",

@@ -391,4 +391,110 @@ PATCH-level fixes proceed under the policy; field/semantics changes pause for re
   positives 52/52 passed, **negatives 29/29 failed-as-required** (was 28), GREEN, exit 0;
   `--verbose` confirms the new negative fails on `'scheduled_send_ts' is a required property`.
 
+### 2026-07-12 — SC-T010 v1.0.0 freeze (breaking-change audit + consolidated migration + I1 re-run)
+
+**Trigger:** operational experience through I2/I3 (I5 has not yet formally run — no
+`inference-lab/evidence/i5/` exists as of this entry) plus the accumulated consumer feedback
+logged by inferbench in its own `docs/implementation-notes.md` (IB-T004 2026-07-10, IB-T005
+2026-07-11, "Contracts observations" entries — read directly from `/home/user/inferbench`, not
+re-derived). Proceeded on the program's explicit pre-authorization for this specific freeze as an
+I6 prerequisite (per the session instruction citing `00-serving-contracts-plan.md` §SC-T010/§12
+DoD) rather than waiting on a formal I5 acceptance, since I5 is owned by inferops/inference-lab
+and not a gate this repo can force. **Recorded as review-queued-retroactively**, not a
+substitute for the mandatory breaking-change-audit user review (policy §5 step 5) — flagged
+plainly in `RELEASES.md` for the user to object to at the next review.
+
+**Breaking-change audit — six items evaluated (five inferbench proposals + one discovered during
+the audit itself), two folded in, four deferred:**
+
+1. **Folded (PATCH-class, zero validation change):** `metrics/metrics.md` §4 client-side TTFT
+   start-point wording was stale relative to the v0.2.0 `scheduled_send_ts` basis already
+   normative in `raw-event.schema.json` — this is closing out inferbench's IB-T004 observation
+   #1 verbatim. Not a new redefinition: the measurement meaning already changed in v0.2.0 and was
+   already migration-noted there; only the prose in metrics.md hadn't caught up. Fixed now
+   because freezing Contract 2 with internally-contradictory normative text would itself be a
+   defect baked into the 1.0 baseline.
+2. **Folded (PATCH-class, zero shape change):** `workload.schema.json`'s
+   `cancellation.point.trigger` "elapsed-seconds" wording (inferbench IB-T004 observation #3) was
+   genuinely ambiguous ("since send" — scheduled vs. wire-write). Resolved in favor of the
+   **existing, unchanged** `raw-event.schema.json` `cancellation_point.elapsed_seconds` text
+   ("seconds after `send_ts`") rather than introducing a new rule — this is a disambiguation, not
+   a redefinition, and required zero change to raw-event.schema.json itself.
+3. **Deferred:** nullable `raw-event.send_ts` (inferbench IB-T004 observation #2) — real,
+   additive-shaped (type-widening, backward compatible), but new schema surface deserving its own
+   MINOR with a dedicated fixture, not a freeze-time slip-in.
+4. **Deferred:** nullable `benchmark-result.pooled_percentiles.tables` with a required sibling
+   reason (inferbench IB-T005 observation #4) — mirrors the existing knee/cost null pattern but
+   is new conditional structure needing its own positive/negative fixture pair; a real,
+   well-motivated gap (inferbench's `ResultNotExpressibleError` for 100%-shed/all-pre-first-token
+   runs) but not urgent enough to justify freeze-time scope creep.
+5. **Deferred:** optional bootstrap-CI fields on `percentileTable` (inferbench IB-T005
+   observation #5) — purely additive, no correctness defect being perpetuated by waiting; ordinary
+   post-1.0 MINOR feature work.
+6. **Discovered during the audit, explicitly not changed:** inferbench's actual generator
+   implements cancellation-point `elapsed-seconds` relative to the **scheduled** send time
+   (IB-T004 observation #3's own description of their implementation), which is **not**
+   conformant to the now-clarified `send_ts`-based text (item 2). This cuts against the usual
+   direction of a contract gap — the consumer's behavior is arguably the more CO-safety-correct
+   one. Decision: leave the schema text as `send_ts`-based for the freeze (matches raw-event's
+   pre-existing unchanged wording, requires no code change anywhere); record a candidate
+   post-1.0 MINOR to move `cancellation_point.elapsed_seconds` onto the `scheduled_send_ts` basis
+   for full consistency, bundled with items 3–5 as the first post-1.0 MINOR's candidate list. Not
+   raised as a live defect against inferbench in this session — cross-repo edits are out of
+   scope here.
+
+**Full rationale, per-contract change list, consolidated v0.1.0→v1.0.0 migration section, and
+Contracts 4–7 evolution policy (including the fleetlab-reported `hardware-profile` GPU-only gap,
+left for future stewardship — out of SC-T010 scope) are in the `RELEASES.md` v1.0.0 entry, not
+duplicated here.**
+
+**Verification (commands run 2026-07-12, from repo root, after the two wording edits):**
+- `python3 kit/contracts-validate.py selftest` → 12 schemas meta-validated, positives 52/52,
+  negatives 29/29 failed-as-required, **GREEN, exit 0** — unchanged from the pre-edit baseline,
+  confirming the freeze-time edits are validation-neutral.
+- `python3 -m openapi_spec_validator openapi/inference-api.yaml` → `OK`, exit 0 (Contract 1
+  untouched; re-confirms byte-identical since v0.1.0, matching infergate's independent IG-T016
+  diff check).
+- `npx -y @redocly/cli@latest lint openapi/inference-api.yaml` → valid, 0 errors, 3 accepted
+  warnings (`operation-4xx-response` ×3, same deliberate exceptions since SC-T002), exit 0.
+
+**I1 re-run on the frozen bundle (real emitted/consumed artifacts, not only kit fixtures):**
+all four consumers validated GREEN against this repo's working tree at the freeze commit
+(`kit/contracts-validate.py --bundle /home/user/serving-contracts validate --schema ... `,
+read-only against each consumer repo — no consumer repo was edited):
+- **infergate** (pinned `v0.2.0`/`484b449`): `deploy/*.deployment-contract.json` 2/2 PASS;
+  `internal/{backend/llamacpp,mockengine}/*.backend-capability.json` 2/2 PASS.
+- **inferbench** (pinned `v0.2.0`/`484b449`): `docs/evidence/ib-t010/` set — 29/29 `benchmark-run`
+  manifests, 29/29 `raw-event` JSONL, 6/6 `workload`, 3/3 `slo`, 9/9 `benchmark-result`, all PASS.
+- **fleetlab** (pinned `v0.2.0`/`484b449`, vendored): `examples/recommendations/
+  e2-admission-sane-v1-5x-scaleout.capacity-recommendation.json` 1/1 PASS;
+  `tests/golden/fixtures/real/slo/scenario-b-llamacpp-cpu-shakedown.slo.json` 1/1 PASS.
+- **inferops** (pinned `v0.2.0`): live-gateway smoke artifacts from
+  `scripts/evidence/smoke-20260711T232118Z/` — `chat-completion-response.json` 1/1 PASS,
+  `models-response.json` 1/1 PASS, 3 `error-*.json` 3/3 PASS, `chat-completion-stream.sse` 1/1
+  PASS.
+- **I1: GREEN across all four.** Expected result given zero shape changes in this release; the
+  audit's whole point was to confirm the accumulated feedback did NOT require breaking anything
+  to freeze cleanly. inference-lab's pins-file update to record the `v1.0.0` tag, and each
+  consumer's own pin-string bump from `v0.2.0` to `v1.0.0`, are each repo's own follow-up — not
+  performed in this session (program rule: never push to another repository from here).
+
+**Classification:** MAJOR (the v1.0.0 freeze crossing per compatibility-policy §8) — see the
+honesty note in `RELEASES.md`: the diff itself is two PATCH-class wording edits; the MAJOR
+classification is the crossing event, not new breaking content.
+
+**Tag + branch:** annotated tag `v1.0.0` cut on `main` at the freeze commit; `release/v1.0.0`
+branch pushed to `origin` as the pinnable remote ref (KI-1, restated from v0.1.0/v0.2.0: the
+session git proxy drops tag pushes).
+
+**Uncertainties / open items carried forward (not blocking, recorded honestly):**
+- I5 (operational stack, inferops-owned) has not formally run yet in this program as of this
+  entry — the freeze proceeded on I2/I3 experience plus consumer feedback under the program's
+  explicit pre-authorization, not on completed I5 evidence. If I5 surfaces new Contract 1–3
+  issues, they are now MAJOR-class per the retired pre-1.0 rule, not a free MINOR fix.
+- The fleetlab `hardware-profile.schema.json` GPU-only-structure gap (not a frozen contract) is
+  unresolved and blocks part of FL-T004; flagged in RELEASES.md, not fixed here.
+- Whether `cancellation_point.elapsed_seconds` should move onto the `scheduled_send_ts` basis
+  (item 6 above) is an open design question for the first post-1.0 MINOR, not decided here.
+
 ## Deviations

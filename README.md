@@ -21,8 +21,12 @@ cross-repo contract, versioned and released **together** under a single SemVer t
 | Consumer compatibility kit | `kit/` |
 | Release notes | `RELEASES.md` |
 
-Contracts 5–7 and the fleet schemas arrive with v0.2.0 (additive MINOR, SC-T006/SC-T007;
-prepared, tag pending review). Program docs and ADRs live under `docs/`.
+Contracts 5–7 and the fleet schemas arrived with v0.2.0 (additive MINOR, SC-T006/SC-T007).
+**As of v1.0.0 (SC-T010), the shapes of Contracts 1–3 are frozen** — see
+`compatibility/compatibility-policy.md` §8 and the "v1.0.0" entry in `RELEASES.md` for the
+breaking-change audit and consolidated v0.1.0→v1.0.0 migration notes. Contracts 4–7 and the
+fleet schemas continue to evolve under ordinary MINOR/PATCH SemVer (not frozen). Program docs
+and ADRs live under `docs/`.
 
 ## How consumers pin
 
